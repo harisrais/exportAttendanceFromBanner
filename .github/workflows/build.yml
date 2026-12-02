@@ -1,0 +1,43 @@
+
+name: Build Banner Attendance Converter
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        os: [windows-latest, macos-15, macos-15-intel]
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: pip install pyinstaller openpyxl xlrd
+
+      - name: Build Windows application
+        if: runner.os == 'Windows'
+        run: pyinstaller --onefile --windowed --name BannerAttendanceConverter banner_attendance_converter_gui.py
+
+      - name: Build Mac application
+        if: runner.os == 'macOS'
+        run: |
+          pyinstaller --windowed --name BannerAttendanceConverter banner_attendance_converter_gui.py
+          ditto -c -k --keepParent dist/BannerAttendanceConverter.app dist/BannerAttendanceConverter.zip
+
+      - name: Upload application
+        uses: actions/upload-artifact@v4
+        with:
+          name: BannerAttendanceConverter-${{ matrix.os }}
+          path: |
+            dist/*.exe
+            dist/*.zip
